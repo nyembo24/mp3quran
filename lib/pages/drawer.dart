@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class Drawers extends StatefulWidget {
   const Drawers({super.key});
@@ -69,6 +70,7 @@ class _DrawersState extends State<Drawers> {
             title: const Text("Quitter"),
             onTap: () {
               Navigator.pop(context);
+              SystemNavigator.pop();
             },
           ),
         ],

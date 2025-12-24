@@ -13,8 +13,8 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
 
-    // ⏳ Attendre 5 secondes puis rediriger
-    Future.delayed(const Duration(seconds: 5), () {
+    // ⏳ Attendre 2 secondes puis rediriger
+    Future.delayed(const Duration(seconds: 2), () {
       if (!mounted) return; // IMPORTANT : éviter "setState after dispose"
       Navigator.pushReplacement(
         context,

@@ -21,6 +21,7 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
   bool lectureContinue = false;
   bool lectureMeme = false;
   bool termine = false;
+  bool debut=false;
 
   String Nom_ar = "";
   String Nom_fr = "";
@@ -99,6 +100,10 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
       id = point ?? 1;
       lectureContinue = lecteurcon ?? false;
       lectureMeme = lecteurme ?? false;
+      debut=true;
+      final s = sourate[id! - 1];
+      Nom_fr=s["nom_fr"];
+      Nom_ar=s["nom_ar"];
     });
   }
 
@@ -353,6 +358,11 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
                                 size: 45,
                                 color: Colors.white),
                             onPressed: () async {
+                              if(debut){
+                                final s = sourate[id! - 1];
+                                audio(s["audio"], s["nom_fr"], s["nom_ar"]);
+                                debut=false;
+                              }
                               if (jouer) {
                                 await payer.pause();
                               } else {

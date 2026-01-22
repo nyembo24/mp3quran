@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mp3quran/pages/acceuil.dart';
+import 'acceuil.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -86,7 +86,7 @@ class _HomeState extends State<Home> {
 // ============================
 
 class _LoadingDots extends StatefulWidget {
-  const _LoadingDots({super.key});
+  const _LoadingDots();
 
   @override
   State<_LoadingDots> createState() => _LoadingDotsState();

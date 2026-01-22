@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'a_propos.dart';
+import 'parametre.dart';
 
 class Drawers extends StatefulWidget {
   const Drawers({super.key});
@@ -9,6 +11,12 @@ class Drawers extends StatefulWidget {
 }
 
 class _DrawersState extends State<Drawers> {
+  Future<void> _saveAndExit() async {
+    // Les préférences sont déjà sauvegardées dans acceuil.dart
+    // On ferme simplement l'app
+    SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Drawer(
@@ -53,13 +61,22 @@ class _DrawersState extends State<Drawers> {
             leading: const Icon(Icons.settings, color: Colors.green),
             title: const Text("Paramètres"),
             onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const Parametre()),
+              );
             },
           ),
            ListTile(
             leading: const Icon(Icons.info_outline, color: Colors.blueAccent),
             title: const Text("À propos"),
             onTap: () {
-              // action ici
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const APropos()),
+              );
             },
           ),
 
@@ -70,7 +87,7 @@ class _DrawersState extends State<Drawers> {
             title: const Text("Quitter"),
             onTap: () {
               Navigator.pop(context);
-              SystemNavigator.pop();
+              _saveAndExit();
             },
           ),
         ],

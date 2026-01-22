@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mp3quran/pages/drawer.dart';
+import 'drawer.dart';
+import 'parametre.dart';
+import 'a_propos.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +31,9 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
 
   Duration _durer = Duration.zero;
   Duration _position = Duration.zero;
+  
+  // Map pour stocker les GlobalKeys de chaque sourate
+  final Map<int, GlobalKey> _sourateKeys = {};
 
   Future<void> recup() async {
     final String response = await rootBundle.loadString("assets/mp3/coran.json");
@@ -67,6 +72,7 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
 
     final s = sourate[id! - 1];
     audio(s["audio"], s["nom_fr"], s["nom_ar"]);
+    _scrollToSourate(id!);
   }
 
   Future<void> audio(String url, String nom_fr, String nom_ar) async {
@@ -91,28 +97,62 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
     }
   }
 
+  void _scrollToSourate(int sourateId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final key = _sourateKeys[sourateId];
+      if (key?.currentContext != null) {
+        Scrollable.ensureVisible(
+          key!.currentContext!,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+          alignment: 0.5, // Centre l'item
+        );
+      }
+    });
+  }
+
   void recupdebut() async {
     final pref = await SharedPreferences.getInstance();
     final point = pref.getInt("dernier_id");
     final lecteurcon = pref.getBool("lectureContinue");
     final lecteurme = pref.getBool("lectureMeme");
+    final volume = pref.getDouble("volume") ?? 0.8;
+    final autoPlay = pref.getBool("autoPlay") ?? false;
+    
+    // Appliquer le volume
+    await payer.setVolume(volume);
+    
     setState(() {
       id = point ?? 1;
       lectureContinue = lecteurcon ?? false;
       lectureMeme = lecteurme ?? false;
-      debut=true;
-      final s = sourate[id! - 1];
-      Nom_fr=s["nom_fr"];
-      Nom_ar=s["nom_ar"];
+      debut = autoPlay ? false : true; // Si autoPlay, démarrer, sinon attendre
+      if (sourate.isNotEmpty && id! <= sourate.length) {
+        final s = sourate[id! - 1];
+        Nom_fr=s["nom_fr"];
+        Nom_ar=s["nom_ar"];
+      }
     });
+    
+    // Démarrer la lecture automatiquement si activé
+    if (autoPlay && sourate.isNotEmpty) {
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) {
+          final s = sourate[id! - 1];
+          audio(s["audio"], s["nom_fr"], s["nom_ar"]);
+          _scrollToSourate(id!);
+        }
+      });
+    }
   }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    recup();
-    recupdebut();
+    recup().then((_) {
+      recupdebut();
+    });
 
     payer.onDurationChanged.listen((d) {
       setState(() => _durer = d);
@@ -128,17 +168,20 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
         termine = true;
       });
 
-      if (lectureContinue && id != null) {
-        if (id! < 114) {
-          id = id! + 1;
-          final s = sourate[id! - 1];
-          audio(s["audio"], s["nom_fr"], s["nom_ar"]);
-        } else {
-          lectureContinue = false;
-        }
-      } else if (lectureMeme && id != null) {
+      if (id == null) return;
+
+      if (lectureMeme) {
         final s = sourate[id! - 1];
         audio(s["audio"], s["nom_fr"], s["nom_ar"]);
+        return;
+      }
+
+      if (lectureContinue && id! < 114) {
+        setState(() => id = id! + 1);
+
+        final s = sourate[id! - 1];
+        audio(s["audio"], s["nom_fr"], s["nom_ar"]);
+        _scrollToSourate(id!);
       }
     });
   }
@@ -161,6 +204,27 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
         await prefs.setBool("lectureMeme", lectureMeme);
         await prefs.setBool("lectureContinue", lectureContinue);
       }
+    } else if (state == AppLifecycleState.resumed) {
+      // Quand l'app reprend, recharger les paramètres
+      _reloadParametres();
+    }
+  }
+
+  Future<void> _reloadParametres() async {
+    final prefs = await SharedPreferences.getInstance();
+    final volume = prefs.getDouble("volume") ?? 0.8;
+    
+    setState(() {
+      lectureContinue = prefs.getBool("lectureContinue") ?? false;
+      lectureMeme = prefs.getBool("lectureMeme") ?? false;
+    });
+    
+    // Appliquer le volume à l'AudioPlayer
+    try {
+      await payer.setVolume(volume);
+      debugPrint("Volume appliqué: $volume");
+    } catch (e) {
+      debugPrint("Erreur volume: $e");
     }
   }
 
@@ -195,7 +259,19 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
                 child: Text("À propos", style: TextStyle(color: Colors.white)),
               ),
             ],
-            onSelected: (value) {},
+            onSelected: (value) {
+              if (value == "parametres") {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const Parametre()),
+                );
+              } else if (value == "apropos") {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const APropos()),
+                );
+              }
+            },
           ),
         ],
       ),
@@ -220,8 +296,13 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
                       itemCount: sourate.length,
                       itemBuilder: (context, index) {
                         final s = sourate[index];
+                        final sourateId = s["id"] as int;
+                        
+                        // Créer ou récupérer la GlobalKey pour cette sourate
+                        _sourateKeys.putIfAbsent(sourateId, () => GlobalKey());
 
                         return Card(
+                          key: _sourateKeys[sourateId],
                           color: Colors.white.withOpacity(0.10),
                           margin:
                               const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -244,6 +325,7 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
                             onTap: () {
                               setState(() => id = s["id"]);
                               audio(s["audio"], s["nom_fr"], s["nom_ar"]);
+                              _scrollToSourate(sourateId);
                             },
                           ),
                         );
@@ -358,10 +440,11 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
                                 size: 45,
                                 color: Colors.white),
                             onPressed: () async {
-                              if(debut){
+                              if (debut) {
                                 final s = sourate[id! - 1];
                                 audio(s["audio"], s["nom_fr"], s["nom_ar"]);
-                                debut=false;
+                                _scrollToSourate(id!);
+                                debut = false;
                               }
                               if (jouer) {
                                 await payer.pause();

@@ -1,6 +1,6 @@
 {
-    "name": "mp3quran",
-    "short_name": "mp3quran",
+    "name": "Coran audio",
+    "short_name": "Coran audio",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

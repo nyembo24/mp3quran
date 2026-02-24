@@ -17,6 +17,8 @@ class Acceuil extends StatefulWidget {
 
 class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
   final payer = AudioPlayer();
+  final ScrollController _listController = ScrollController();
+  static const double _sourateItemExtent = 68.0;
 
   List<dynamic> sourate = [];
   bool jouer = false;
@@ -32,8 +34,6 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
   Duration _durer = Duration.zero;
   Duration _position = Duration.zero;
   
-  // Map pour stocker les GlobalKeys de chaque sourate
-  final Map<int, GlobalKey> _sourateKeys = {};
 
   Future<void> recup() async {
     final String response = await rootBundle.loadString("assets/mp3/coran.json");
@@ -99,15 +99,15 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
 
   void _scrollToSourate(int sourateId) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final key = _sourateKeys[sourateId];
-      if (key?.currentContext != null) {
-        Scrollable.ensureVisible(
-          key!.currentContext!,
-          duration: const Duration(milliseconds: 400),
-          curve: Curves.easeInOut,
-          alignment: 0.5, // Centre l'item
-        );
-      }
+      if (!_listController.hasClients) return;
+      final index = (sourateId - 1).clamp(0, sourate.length - 1);
+      final target = index * _sourateItemExtent;
+      final max = _listController.position.maxScrollExtent;
+      _listController.animateTo(
+        target.clamp(0.0, max),
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
     });
   }
 
@@ -188,6 +188,7 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _listController.dispose();
     payer.dispose();
     super.dispose();
   }
@@ -293,16 +294,15 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
                   ? const Center(
                       child: CircularProgressIndicator(color: Colors.white))
                   : ListView.builder(
+                      controller: _listController,
+                      itemExtent: _sourateItemExtent,
+                      padding: EdgeInsets.zero,
                       itemCount: sourate.length,
                       itemBuilder: (context, index) {
                         final s = sourate[index];
                         final sourateId = s["id"] as int;
-                        
-                        // Créer ou récupérer la GlobalKey pour cette sourate
-                        _sourateKeys.putIfAbsent(sourateId, () => GlobalKey());
 
                         return Card(
-                          key: _sourateKeys[sourateId],
                           color: Colors.white.withOpacity(0.10),
                           margin:
                               const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -477,7 +477,7 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
                         ),
                       ],
                     ),
-                    SizedBox(height: 30,)
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),

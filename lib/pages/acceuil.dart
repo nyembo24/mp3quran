@@ -7,6 +7,7 @@ import 'parametre.dart';
 import 'a_propos.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/rappel_vendredi.dart';
 
 class Acceuil extends StatefulWidget {
   const Acceuil({super.key});
@@ -134,6 +135,13 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
       }
     });
     
+    // Ouverture depuis la notification du vendredi : priorité à cette sourate
+    final demandee = RappelVendredi.prendreSourateDemandee();
+    if (demandee != null) {
+      _ouvrirSourate(demandee);
+      return;
+    }
+
     // Démarrer la lecture automatiquement si activé
     if (autoPlay && sourate.isNotEmpty) {
       Future.delayed(const Duration(milliseconds: 500), () {
@@ -146,10 +154,36 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
     }
   }
 
+  /// Ouvre une sourate (par exemple Al-Kahf depuis la notification du
+  /// vendredi) : revient à l'accueil, la sélectionne et la lit.
+  void _ouvrirSourate(int numero) {
+    if (!mounted || sourate.isEmpty) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    final index = (numero - 1).clamp(0, sourate.length - 1);
+    final s = sourate[index];
+    setState(() {
+      id = s["id"];
+      debut = false;
+    });
+    audio(s["audio"], s["nom_fr"], s["nom_ar"]);
+    _scrollToSourate(id!);
+  }
+
+  /// Appui sur la notification alors que l'application est déjà ouverte.
+  void _surSourateDemandee() {
+    if (sourate.isEmpty) return; // sera traitée à la fin du chargement
+    final demandee = RappelVendredi.prendreSourateDemandee();
+    if (demandee != null) _ouvrirSourate(demandee);
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    RappelVendredi.sourateDemandee.addListener(_surSourateDemandee);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      RappelVendredi.demanderPermission();
+    });
     recup().then((_) {
       recupdebut();
     });
@@ -188,6 +222,7 @@ class _AcceuilState extends State<Acceuil> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    RappelVendredi.sourateDemandee.removeListener(_surSourateDemandee);
     _listController.dispose();
     payer.dispose();
     super.dispose();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'pages/home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'services/rappel_vendredi.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -9,6 +10,9 @@ void main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
+
+  // Rappel du vendredi à 11h00 pour la sourate Al-Kahf (n°18).
+  await RappelVendredi.initialiser();
 
   runApp(const MyApp());
 }
